@@ -1,0 +1,21 @@
+### A transcribed voice note owned by an authenticated user.
+class: VoiceNote
+table: voice_note
+fields:
+  id: UuidValue?, defaultPersist=random
+  ### Authenticated owner. Always taken from the session, never from the client.
+  userId: UuidValue, relation(parent=serverpod_auth_core_user, onDelete=Cascade)
+  ### Short auto-generated summary of the transcript.
+  title: String
+  ### Full transcript text.
+  transcript: String
+  ### Optional URL of stored audio. Unused in the free-tier MVP.
+  audioUrl: String?
+  ### User- or system-assigned tags.
+  tags: List<String>
+  createdAt: DateTime, default=now
+  isProcessed: bool, default=false
+
+indexes:
+  voice_note_user_created_idx:
+    fields: userId, createdAt

@@ -1,0 +1,7 @@
+### Result of a transcription request.
+class: TranscriptionResult
+fields:
+  transcript: String?
+  ### True when the client should transcribe with browser speech recognition.
+  useBrowserFallback: bool
+  message: String

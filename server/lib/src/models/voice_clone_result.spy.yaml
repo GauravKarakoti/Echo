@@ -1,0 +1,7 @@
+### Result of a voice-clone request.
+class: VoiceCloneResult
+fields:
+  profile: VoiceProfile
+  ### True when the assigned id is a demo stub, not a real clone.
+  isDemo: bool
+  message: String

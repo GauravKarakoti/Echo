@@ -1,0 +1,6 @@
+### Result of triggering the n8n email workflow.
+class: WorkflowResult
+fields:
+  success: bool
+  message: String
+  statusCode: int?

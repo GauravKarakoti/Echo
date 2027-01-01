@@ -1,0 +1,30 @@
+emailIdp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+automation:
+  - triggerEmailWorkflow:
+tts:
+  - tts:
+voiceClone:
+  - cloneVoice:
+voiceNote:
+  - createNote:
+  - listNotes:
+  - streamNotes:
+  - deleteNote:
+  - transcribeAudio:
+voiceProfile:
+  - getProfile:
+  - upsertProfile:

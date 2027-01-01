@@ -1,0 +1,11 @@
+### Result of a text-to-speech request.
+class: TtsResult
+fields:
+  ### Base64-encoded audio when the free Fish Audio model succeeds.
+  audioBase64: String?
+  mimeType: String?
+  ### True when the client should use browser speech synthesis.
+  useBrowserFallback: bool
+  fallbackReason: String?
+  voiceId: String?
+  usedDemoVoice: bool

@@ -1,0 +1,6 @@
+### Real-time event published on a channel scoped to one user.
+class: VoiceNoteEvent
+fields:
+  type: VoiceNoteEventType
+  note: VoiceNote?
+  noteId: UuidValue?

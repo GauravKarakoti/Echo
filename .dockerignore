@@ -1,0 +1,10 @@
+.git
+.dart_tool
+**/.dart_tool
+**/build
+**/.serverpod
+server/config/passwords.yaml
+flutter
+client
+**/*.iml
+.env

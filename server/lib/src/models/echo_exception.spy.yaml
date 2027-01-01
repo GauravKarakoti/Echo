@@ -1,0 +1,4 @@
+### Application error returned to the Flutter client.
+exception: EchoException
+fields:
+  message: String

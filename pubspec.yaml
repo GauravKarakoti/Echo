@@ -1,0 +1,17 @@
+name: _
+publish_to: none
+
+environment:
+  sdk: '^3.12.2'
+
+workspace:
+  - client
+  - server
+  - flutter
+
+# postgres 3.9.0 decodes arrays as List<T?>, which breaks Serverpod 4.2
+# schema verification ("Failed to parse index definition"). Pin to 3.8.0
+# until Serverpod accepts the new nullable array decoding.
+dependency_overrides:
+  postgres: 3.8.0
+

@@ -1,0 +1,6 @@
+### Kind of real-time note change delivered to the owner's channel.
+enum: VoiceNoteEventType
+serialized: byName
+values:
+  - created
+  - deleted
