@@ -1,0 +1,8 @@
+{
+  "installCommand": "echo skip",
+  "buildCommand": "bash scripts/build-web.sh",
+  "outputDirectory": "flutter/build/web",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
