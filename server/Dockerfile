@@ -8,14 +8,16 @@ FROM dart:3.14.4 AS build
 WORKDIR /app
 COPY pubspec.lock .
 COPY server server
+COPY server_generated server_generated
 RUN printf '%s\n' \
   'name: _' \
   'environment:' \
   '  sdk: ^3.12.2' \
   'workspace:' \
   '  - server' \
+  '  - server_generated' \
   > pubspec.yaml
-RUN dart pub get
+RUN dart pub get --offline || dart pub get
 
 # Compile the server executable.
 WORKDIR /app/server
@@ -26,14 +28,18 @@ RUN mv build/bundle/bin/main build/bundle/bin/server
 RUN mkdir -p config web migrations
 
 # Final stage
-FROM alpine:latest
+FROM alpine:3.21
 WORKDIR /app
+
+# Runtime libs needed by Dart AOT / native packages (e.g., argon2/TLS/ICU) on Alpine
+RUN apk add --no-cache ca-certificates libstdc++ libgcc
 
 # Environment variables
 ENV runmode=production
 ENV serverid=default
 ENV logging=normal
 ENV role=monolith
+ENV PORT=8080
 
 # Copy runtime dependencies
 COPY --from=build /runtime/ /
@@ -49,10 +55,8 @@ COPY --from=build /app/server/migrations/ migrations/
 # This file is required to enable the endpoint log filter in Insights.
 COPY --from=build /app/server/lib/src/generated/protocol.yaml lib/src/generated/protocol.yaml
 
-# Expose ports
+# Expose default port
 EXPOSE 8080
-EXPOSE 8081
-EXPOSE 8082
 
 # Define the entrypoint command
-ENTRYPOINT ./bin/server --mode=$runmode --server-id=$serverid --logging=$logging --role=$role
+ENTRYPOINT ["sh", "-c", "exec ./bin/server --mode=\"$runmode\" --server-id=\"$serverid\" --logging=\"$logging\" --role=\"$role\""]
