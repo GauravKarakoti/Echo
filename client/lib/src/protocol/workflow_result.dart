@@ -12,7 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 
-/// Result of triggering the n8n email workflow.
+/// Result of emailing a note through Brevo.
 abstract class WorkflowResult
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   WorkflowResult._({

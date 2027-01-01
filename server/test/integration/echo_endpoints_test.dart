@@ -131,7 +131,7 @@ void main() {
     );
 
     test(
-      'triggerEmailWorkflow reports a missing webhook without exposing secrets',
+      'triggerEmailWorkflow reports missing Brevo config without exposing secrets',
       () async {
         final note = await endpoints.voiceNote.createNote(
           asUserA,
@@ -144,7 +144,7 @@ void main() {
           note.id!,
         );
         expect(result.success, isFalse);
-        expect(result.message, contains('n8n webhook'));
+        expect(result.message, contains('Brevo'));
       },
     );
 

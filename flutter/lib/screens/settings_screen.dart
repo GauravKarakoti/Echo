@@ -135,7 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Workflow failed: $error')),
+        SnackBar(content: Text('Email failed: $error')),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -192,11 +192,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 12),
         OutlinedButton(
           onPressed: _busy ? null : _triggerWorkflow,
-          child: const Text('Trigger email workflow for a note'),
+          child: const Text('Email a note with Brevo'),
         ),
         const SizedBox(height: 24),
         const Text(
-          'Fish Audio free model s3-pro-free has no guaranteed latency or uptime. If it fails, Echo uses browser speech synthesis. The webhook URL stays on the server.',
+          'Fish Audio free model s3-pro-free has no guaranteed latency or uptime. If it fails, Echo uses browser speech synthesis. Note emails are sent by the server through Brevo.',
           style: TextStyle(color: echoMuted),
         ),
         const SizedBox(height: 24),

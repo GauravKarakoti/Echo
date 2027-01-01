@@ -113,7 +113,7 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           if (_creatingAccount)
             const Text(
-              'We will email a verification code. On local development the code is printed in the Serverpod log.',
+              'We will email a verification code through Brevo when it is configured. On local development the code is also printed in the Serverpod log.',
               style: TextStyle(color: echoMuted),
             ),
           const SizedBox(height: 20),

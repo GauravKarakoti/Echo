@@ -1,0 +1,12 @@
+name: server_generated
+description: Compatibility alias so Serverpod test tools can import the renamed server package.
+publish_to: none
+
+environment:
+  sdk: '^3.12.2'
+
+resolution: workspace
+
+dependencies:
+  server:
+    path: ../server

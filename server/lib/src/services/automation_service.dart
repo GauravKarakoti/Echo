@@ -1,84 +1,85 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
 import 'package:serverpod/serverpod.dart';
+import 'package:serverpod_auth_idp_server/providers/email.dart';
 
 import '../generated/protocol.dart';
+import 'auth_guard.dart';
+import 'brevo_email_service.dart';
 import 'voice_note_service.dart';
 
-/// Triggers a self-hosted n8n webhook. The webhook URL never leaves the server.
+/// Emails a note through Brevo. No local workflow runner is required.
 class AutomationService {
   AutomationService({
     VoiceNoteService? notes,
-    http.Client? httpClient,
+    AuthGuard? authGuard,
+    BrevoEmailService? brevo,
   }) : _notes = notes ?? VoiceNoteService(),
-       _httpClient = httpClient ?? http.Client();
+       _authGuard = authGuard ?? const AuthGuard(),
+       _brevo = brevo ?? BrevoEmailService();
 
   final VoiceNoteService _notes;
-  final http.Client _httpClient;
+  final AuthGuard _authGuard;
+  final BrevoEmailService _brevo;
 
   Future<WorkflowResult> triggerEmailWorkflow(
     Session session,
     UuidValue noteId,
   ) async {
     final note = await _notes.requireOwnedNote(session, noteId);
-    final webhookUrl = session.passwords['n8nWebhookUrl']?.trim();
-    if (webhookUrl == null || webhookUrl.isEmpty) {
+    if (_brevo.readConfig(session) == null) {
       return WorkflowResult(
         success: false,
         message:
-            'n8n webhook URL is not configured. Set n8nWebhookUrl in server secrets.',
+            'Brevo is not configured. Set brevoApiKey and brevoSenderEmail in server secrets.',
       );
     }
 
-    final uri = Uri.tryParse(webhookUrl);
-    if (uri == null || !(uri.isScheme('https') || uri.isScheme('http'))) {
+    final recipient = await _resolveRecipient(session);
+    if (recipient == null) {
       return WorkflowResult(
         success: false,
-        message: 'Configured n8n webhook URL is invalid.',
+        message: 'No email address is available for the signed-in user.',
       );
     }
 
-    try {
-      final response = await _httpClient
-          .post(
-            uri,
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'noteId': note.id?.uuid,
-              'title': note.title,
-              'transcript': note.transcript,
-              'tags': note.tags,
-              'createdAt': note.createdAt.toUtc().toIso8601String(),
-            }),
-          )
-          .timeout(const Duration(seconds: 20));
+    final tags = note.tags.isEmpty ? 'none' : note.tags.join(', ');
+    final result = await _brevo.send(
+      session,
+      toEmail: recipient,
+      subject: 'Echo note: ${note.title}',
+      textContent:
+          '${note.title}\n\n${note.transcript}\n\nTags: $tags\nCreated: ${note.createdAt.toUtc().toIso8601String()}',
+    );
 
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        return WorkflowResult(
-          success: false,
-          message:
-              'n8n webhook returned HTTP ${response.statusCode}. Check the workflow and try again.',
-          statusCode: response.statusCode,
-        );
-      }
-
-      return WorkflowResult(
-        success: true,
-        message: 'Email workflow triggered for "${note.title}".',
-        statusCode: response.statusCode,
-      );
-    } catch (error, stackTrace) {
-      session.log(
-        'n8n webhook error: $error',
-        level: LogLevel.warning,
-        exception: error,
-        stackTrace: stackTrace,
-      );
+    if (!result.success) {
       return WorkflowResult(
         success: false,
-        message: 'Could not reach the n8n webhook. Confirm n8n is running.',
+        message: result.message,
+        statusCode: result.statusCode,
       );
     }
+
+    return WorkflowResult(
+      success: true,
+      message: 'Note emailed to $recipient through Brevo.',
+      statusCode: result.statusCode,
+    );
+  }
+
+  Future<String?> _resolveRecipient(Session session) async {
+    final override = session.passwords['brevoNoteRecipient']?.trim();
+    if (override != null && override.isNotEmpty) {
+      return override;
+    }
+
+    final userId = _authGuard.requireUserId(session);
+    final account = await EmailAccount.db.findFirstRow(
+      session,
+      where: (t) => t.authUserId.equals(userId),
+    );
+    final email = account?.email.trim();
+    if (email == null || email.isEmpty) {
+      return null;
+    }
+    return email;
   }
 }

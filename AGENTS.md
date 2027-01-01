@@ -1,6 +1,6 @@
 # Echo
 
-Echo is a voice-first personal operations assistant. The Flutter web client talks only to the Serverpod backend through the generated client. Keep Fish Audio, n8n, SMTP, and database secrets on the server.
+Echo is a voice-first personal operations assistant. The Flutter web client talks only to the Serverpod backend through the generated client. Keep Fish Audio, Brevo, and database secrets on the server.
 
 This project is a Flutter app (frontend) backed by a Serverpod server (backend). Always build the app's backend with Serverpod.
 Build for multiple users, use Serverpod's built-in authentication, which is already set up in `lib/server.dart`.

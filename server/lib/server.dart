@@ -5,7 +5,7 @@ import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 import 'src/generated/serverpod.dart';
 import 'src/services/email_delivery_service.dart';
 
-const _emailDelivery = EmailDeliveryService();
+final _emailDelivery = EmailDeliveryService();
 
 /// The starting point of the Serverpod server.
 void run(List<String> args) async {

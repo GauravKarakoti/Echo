@@ -1,14 +1,16 @@
-import 'package:mailer/mailer.dart' as mailer;
-import 'package:mailer/smtp_server.dart';
 import 'package:serverpod/serverpod.dart';
 
-/// Sends auth emails through free SMTP when configured.
+import 'brevo_email_service.dart';
+
+/// Sends auth emails through Brevo's free cloud API.
 ///
-/// Development always logs the code. Production uses SMTP if `smtpHost`,
-/// `smtpUsername`, and `smtpPassword` are set. Gmail app passwords work
-/// within Google's free sending limits. Credentials stay on the server.
+/// Development always logs the code. If Brevo is configured, the same code is
+/// also emailed. Credentials stay on the server.
 class EmailDeliveryService {
-  const EmailDeliveryService();
+  EmailDeliveryService({BrevoEmailService? brevo})
+    : _brevo = brevo ?? BrevoEmailService();
+
+  final BrevoEmailService _brevo;
 
   Future<void> sendCode(
     Session session, {
@@ -18,48 +20,23 @@ class EmailDeliveryService {
   }) async {
     session.log('[EmailIDP] $purpose code ($email): $verificationCode');
 
-    if (session.serverpod.runMode == 'development' ||
-        session.serverpod.runMode == 'test') {
+    if (session.serverpod.runMode == 'test') {
       return;
     }
 
-    final host = session.passwords['smtpHost']?.trim();
-    final username = session.passwords['smtpUsername']?.trim();
-    final password = session.passwords['smtpPassword']?.trim();
-    final from = session.passwords['smtpFrom']?.trim() ?? username;
-    final port = int.tryParse(session.passwords['smtpPort'] ?? '') ?? 587;
-
-    if (host == null ||
-        host.isEmpty ||
-        username == null ||
-        username.isEmpty ||
-        password == null ||
-        password.isEmpty ||
-        from == null ||
-        from.isEmpty) {
-      session.log(
-        '[EmailIDP] SMTP is not configured. The verification code was logged only.',
-        level: LogLevel.warning,
-      );
-      return;
-    }
-
-    final smtpServer = SmtpServer(
-      host,
-      port: port,
-      username: username,
-      password: password,
-      ssl: port == 465,
-      allowInsecure: false,
+    final result = await _brevo.send(
+      session,
+      toEmail: email,
+      subject: 'Your Echo $purpose code',
+      textContent:
+          'Your Echo $purpose code is $verificationCode.\n\nIf you did not request this, ignore this email.',
     );
 
-    final message = mailer.Message()
-      ..from = mailer.Address(from, 'Echo')
-      ..recipients.add(email)
-      ..subject = 'Your Echo $purpose code'
-      ..text =
-          'Your Echo $purpose code is $verificationCode.\n\nIf you did not request this, ignore this email.';
-
-    await mailer.send(message, smtpServer);
+    if (!result.success) {
+      session.log(
+        '[EmailIDP] ${result.message}',
+        level: LogLevel.warning,
+      );
+    }
   }
 }

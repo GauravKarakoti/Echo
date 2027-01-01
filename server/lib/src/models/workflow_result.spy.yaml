@@ -1,4 +1,4 @@
-### Result of triggering the n8n email workflow.
+### Result of emailing a note through Brevo.
 class: WorkflowResult
 fields:
   success: bool

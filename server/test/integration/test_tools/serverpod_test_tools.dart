@@ -27,8 +27,8 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import 'package:serverpod_test/serverpod_test.dart' as _ist;
-import 'package:server_server/src/generated/protocol.dart';
-import 'package:server_server/src/generated/endpoints.dart';
+import 'package:server_generated/src/generated/protocol.dart';
+import 'package:server_generated/src/generated/endpoints.dart';
 export 'package:serverpod_test/serverpod_test_public_exports.dart';
 
 /// Creates a new test group that takes a callback that can be used to write tests.

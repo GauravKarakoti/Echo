@@ -3,7 +3,7 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../services/automation_service.dart';
 
-/// Thin endpoint that triggers the self-hosted n8n email workflow.
+/// Thin endpoint that emails a note through Brevo.
 class AutomationEndpoint extends Endpoint {
   AutomationEndpoint({AutomationService? automation})
     : _automation = automation ?? AutomationService();

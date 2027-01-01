@@ -1,6 +1,6 @@
 # Echo
 
-Echo is a voice-first personal operations assistant. You record or type a note, Echo stores the transcript, streams updates to your inbox, and can play the note back or trigger a self-hosted n8n email workflow.
+Echo is a voice-first personal operations assistant. You record or type a note, Echo stores the transcript, streams updates to your inbox, and can play the note back or email it through Brevo.
 
 This repository is a Flutter web client plus a Serverpod backend. The generated Serverpod client is the only way the Flutter app talks to the backend.
 
@@ -15,7 +15,7 @@ The default deployment target uses free-tier hosting. Echo is **not** guaranteed
 - Fish Audio `s3-pro-free` text-to-speech when a token is configured
 - Browser speech synthesis when Fish Audio is missing, rate-limited, or unavailable
 - Honest voice-cloning demo stub (`demo-echo-voice`)
-- Server-side n8n webhook trigger that never exposes the webhook URL to Flutter
+- Server-side Brevo email for auth codes and note delivery, with the API key kept off Flutter
 
 ## Versions
 
@@ -53,7 +53,7 @@ On Windows, Flutter plugins need Developer Mode so the SDK can create symlinks. 
 
 ### Local authentication codes
 
-Development does not send email. After you request a verification code, copy it from the Serverpod log line that starts with `[EmailIDP]`.
+Development always prints the verification code on the Serverpod log line that starts with `[EmailIDP]`. If `brevoApiKey` and `brevoSenderEmail` are set, the same code is also sent through Brevo.
 
 ## Environment configuration
 
@@ -62,22 +62,19 @@ Copy `server/config/passwords.yaml.example` to `server/config/passwords.yaml` an
 | Secret | Example variable | Purpose |
 | --- | --- | --- |
 | Fish Audio API token | `SERVERPOD_PASSWORD_fishAudioApiToken` | Free `s3-pro-free` TTS |
-| n8n webhook URL | `SERVERPOD_PASSWORD_n8nWebhookUrl` | Email workflow |
+| Brevo API key | `SERVERPOD_PASSWORD_brevoApiKey` | Free transactional email |
+| Brevo sender email | `SERVERPOD_PASSWORD_brevoSenderEmail` | Verified From address |
 | Neon / Postgres password | `SERVERPOD_PASSWORD_database` | Production database |
-| SMTP host/user/password | `SERVERPOD_PASSWORD_smtpHost` and related keys | Production auth emails |
 | JWT and service secrets | `SERVERPOD_PASSWORD_jwtHmacSha512PrivateKey` | Serverpod auth |
 
 Placeholder examples, never real credentials:
 
 ```yaml
-development:
+shared:
   fishAudioApiToken: 'YOUR_FISH_AUDIO_TOKEN'
-  n8nWebhookUrl: 'http://localhost:5678/webhook/echo-email'
-  smtpHost: 'smtp.gmail.com'
-  smtpPort: '587'
-  smtpUsername: 'you@gmail.com'
-  smtpPassword: 'your-gmail-app-password'
-  smtpFrom: 'you@gmail.com'
+  brevoApiKey: 'YOUR_BREVO_API_KEY'
+  brevoSenderEmail: 'you@example.com'
+  brevoSenderName: 'Echo'
 ```
 
 Frontend and backend URLs:
@@ -103,25 +100,19 @@ The free model has **no guaranteed latency or uptime**. Fair-use and concurrency
 
 Voice cloning is a callable demo. The endpoint stores `demo-echo-voice` and labels it as **not** a real clone. A future free Fish Audio cloning route, or a local open-source model such as OpenVoice or Coqui XTTS, can replace the stub later. Those models are optional and are not deployment dependencies.
 
-## n8n email workflow
+## Brevo email
 
-Use self-hosted n8n Community Edition. n8n Cloud is not required.
+Echo sends mail from the Serverpod server through Brevo's free cloud API. There is no local SMTP server, Gmail app password, or workflow runner to install.
 
-Example local start:
+1. Create a free Brevo account at [https://www.brevo.com/](https://www.brevo.com/). No credit card is required.
+2. Verify a sender address in Brevo. Use that address as `brevoSenderEmail`.
+3. Create an API key at [https://app.brevo.com/settings/keys/api](https://app.brevo.com/settings/keys/api).
+4. Put `brevoApiKey`, `brevoSenderEmail`, and optional `brevoSenderName` in `server/config/passwords.yaml` or the matching `SERVERPOD_PASSWORD_*` variables.
+5. In Echo Settings, use **Email a note with Brevo**. The server emails the signed-in user's address, or `brevoNoteRecipient` if you set that override.
 
-```bash
-docker run -it --rm --name n8n -p 5678:5678 -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n
-```
+The free plan allows **300 emails per day** after Brevo approves sending. Echo never upgrades the account or switches to a paid plan. If the key is missing, the daily quota is reached, or Brevo rejects the sender, the rest of the app keeps working and Settings shows the error.
 
-Create the workflow:
-
-1. Create a **Webhook** trigger. Use HTTP POST and a path such as `echo-email`.
-2. Receive JSON with `title`, `transcript`, `noteId`, `tags`, and `createdAt`.
-3. Add an email-sending node. A Gmail node or SMTP node can use an existing Gmail account and an app password, subject to Google's sending limits.
-4. Activate the workflow and copy the production webhook URL into `n8nWebhookUrl` on the Serverpod server.
-5. Test the webhook from n8n, then use **Trigger email workflow for a note** in Echo Settings.
-
-Never commit the webhook URL, Gmail app password, or Fish Audio token. Flutter never receives those values.
+Never commit the Brevo API key or Fish Audio token. Flutter never receives those values.
 
 ## Tests
 
@@ -130,7 +121,7 @@ cd server
 dart test
 ```
 
-The suite covers title generation, note creation, ownership checks, deletion, real-time events, TTS fallback, webhook configuration errors, and the cloning demo stub.
+The suite covers title generation, note creation, ownership checks, deletion, real-time events, TTS fallback, missing Brevo configuration, and the cloning demo stub.
 
 ## Free-tier deployment
 
@@ -144,8 +135,7 @@ Do not enable paid plans, billing upgrades, or Serverpod Cloud unless you choose
 | Neon Free Postgres | 100 CU-hours, 1 GB storage, 5 GB egress per project per month; compute scales to zero after 5 minutes | Not required for the free plan | Compute suspends or writes fail; Neon does not bill overages on Free |
 | Cloudflare Pages Free | 500 builds/month, 20,000 files, 25 MiB per file; static requests are free | Not required | Builds or uploads fail until the next window or a plan change |
 | Fish Audio `s3-pro-free` | $0 under fair-use limits | A Fish Audio account and API key | Rate limits or failed requests; Echo falls back to browser TTS |
-| n8n Community Edition | Free to self-host | Depends on the VM you choose | You operate the machine yourself |
-| Gmail SMTP / app password | Subject to Google account sending limits | Existing Google account | Sends are rejected after the daily limit |
+| Brevo Free | 300 emails per day; transactional API included | Not required | Further sends are rejected until the next day; Echo does not upgrade the plan |
 
 **Cloud Run requires a Google Cloud billing account before you can deploy, even if you stay inside the free allowance.** If you do not want to attach billing, keep Echo on localhost or another free host that can run the Serverpod container. This project does not enable billing for you.
 
@@ -197,9 +187,9 @@ Cloud Run terminates HTTPS. Set `--timeout 3600` so note streams can stay open. 
 
 Public URLs are whatever Cloudflare Pages and Cloud Run assign. Put the Cloud Run URL into the Flutter `SERVER_URL` build define.
 
-### n8n
+### Brevo
 
-Run Community Edition on a free VM or an existing machine. Point `n8nWebhookUrl` at that instance. If the VM sleeps or the process stops, Echo returns a webhook error and the rest of the app keeps working.
+Create the free account, verify the sender, and set the API key on the Serverpod host. If Brevo is down or the daily quota is used, Echo returns an email error and notes, playback, and auth still work. Local development can copy verification codes from the Serverpod log when Brevo is not configured.
 
 ## Later migration to Serverpod Cloud
 
@@ -220,7 +210,7 @@ Serverpod Cloud hosting is a **paid** option. It is not required for this free-t
 
 ## Free-tier limits to remember
 
-- No paid transcription, TTS, cloning, or email APIs are required.
+- No paid transcription, TTS, cloning, or email APIs are required. Brevo Free is enough for auth codes and note emails within 300 sends per day.
 - Browser speech recognition needs a supported browser and microphone permission. Typed notes remain available when it is missing.
 - Fish Audio free TTS can be slow or down; playback still works through the browser.
 - The cloning button creates a labeled demo voice id.

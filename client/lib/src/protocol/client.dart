@@ -358,7 +358,7 @@ class EndpointJwtRefresh extends _iacc.EndpointRefreshJwtTokens {
       );
 }
 
-/// Thin endpoint that triggers the self-hosted n8n email workflow.
+/// Thin endpoint that emails a note through Brevo.
 /// {@category Endpoint}
 class EndpointAutomation extends _isc.EndpointRef {
   EndpointAutomation(_isc.EndpointCaller caller) : super(caller);
